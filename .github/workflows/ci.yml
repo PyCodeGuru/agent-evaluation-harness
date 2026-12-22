@@ -25,4 +25,6 @@ jobs:
       - name: Verify strict check on passing synthetic EDA trace
         run: aeh check examples/eda_synthetic/spice_corner_pass.json --strict
       - name: Run synthetic EDA evaluation suite
-        run: aeh suite examples/eda_synthetic | tee -a "$GITHUB_STEP_SUMMARY"
+        run: |
+          aeh suite examples/eda_synthetic -o suite-report.md
+          cat suite-report.md >> "$GITHUB_STEP_SUMMARY"

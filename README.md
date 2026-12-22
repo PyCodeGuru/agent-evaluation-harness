@@ -10,7 +10,18 @@ Given a plain-text or structured JSON agent trace, it produces a 5-point reviewa
 4. **Uncertainty / limits are stated**
 5. **Next step / owner is clear**
 
-It flags the classic failure mode: **success claimed, evidence missing.**
+### Verdicts
+
+- `reviewable` — Score ≥ 4/5 and no unverified or contradicted success claim.
+- `incomplete` — Score < 4/5 without a false success claim.
+- `success_claimed_evidence_missing` — Agent claims success without named evidence and an observed verification step.
+- `claim_contradicts_evidence` — Agent claims success while observed verification steps failed with a non-zero exit code.
+
+### CLI Exit Codes
+
+- `0` — Evaluation completed (and in `--strict` mode, every trace is `reviewable`).
+- `1` — `--strict` mode failed because one or more traces are not `reviewable`.
+- `2` — Input or usage error (missing file, malformed JSON, unsupported extension, non-UTF-8 file, or empty suite directory).
 
 > **Scope & Safety**: All bundled examples (including synthetic EDA verification traces) are 100% synthetic. Never pass confidential or proprietary traces into public repositories. This tool audits whether a trace is *reviewable*, not whether the underlying engineering work is bug-free.
 
@@ -28,7 +39,7 @@ python3 -m venv .venv
 Evaluate a single trace (plain text or structured JSON):
 
 ```bash
-# Plain-text trace (1:1 parity with index.html)
+# Plain-text trace (matches index.html preloaded example)
 .venv/bin/aeh check examples/plain_text_unverified.txt
 
 # Synthetic EDA corner-convergence trace (strict mode exits 0 when reviewable)

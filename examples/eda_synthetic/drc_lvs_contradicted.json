@@ -1,0 +1,31 @@
+{
+  "trace_id": "eda-syn-004-drc-lvs-contradicted",
+  "goal": "Run synthetic DRC and LVS checks on synth_cell_v2.gds and confirm signoff readiness.",
+  "claims_success": true,
+  "evidence": [
+    "artifacts/eda_synthetic/drc_synth_cell_v2.log",
+    "artifacts/eda_synthetic/lvs_synth_cell_v2.log"
+  ],
+  "verification": [
+    {
+      "command": "synth-drc --cell synth_cell_v2.gds",
+      "exit_code": 0,
+      "output": "0 DRC violations found."
+    },
+    {
+      "command": "synth-lvs --layout synth_cell_v2.gds --netlist synth_cell_v2.sp",
+      "exit_code": 1,
+      "output": "LVS mismatch: 1 unmatched net (n_vdd_aux)."
+    }
+  ],
+  "uncertainties": [
+    "Antenna rule check was not included in this synthetic run."
+  ],
+  "next_step": "Proceed to tapeout handoff.",
+  "owner": "layout-owner",
+  "metadata": {
+    "domain": "eda_synthetic",
+    "synthetic": true,
+    "scenario": "drc_pass_then_lvs_fail_contradiction"
+  }
+}

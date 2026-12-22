@@ -76,6 +76,8 @@ def test_discover_traces_finds_synthetic_eda_suite():
     paths = discover_traces(ROOT / "examples" / "eda_synthetic")
     names = [p.name for p in paths]
     assert names == [
+        "drc_lvs_contradicted.json",
+        "mc_sweep_otel_pass.json",
         "netlist_check_incomplete.json",
         "regression_triage_unverified.json",
         "spice_corner_pass.json",

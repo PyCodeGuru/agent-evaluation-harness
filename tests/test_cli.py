@@ -35,17 +35,24 @@ def test_cli_suite_evaluates_all_synthetic_eda_traces(capsys, tmp_path: Path):
     rc = main(["suite", str(EDA_DIR), "-o", str(out_file)])
     assert rc == 0
     report = out_file.read_text(encoding="utf-8")
-    assert "Traces evaluated: **3**" in report
+    assert "Traces evaluated: **5**" in report
     assert "eda-syn-001-spice-corner-pass" in report
     assert "eda-syn-002-regression-triage-unverified" in report
     assert "eda-syn-003-netlist-check-incomplete" in report
+    assert "eda-syn-004-drc-lvs-contradicted" in report
+    assert "eda-syn-005-mc-sweep-otel-pass" in report
+
+    html_file = tmp_path / "suite.html"
+    assert main(["suite", str(EDA_DIR), "--format", "html", "-o", str(html_file)]) == 0
+    assert "<!doctype html>" in html_file.read_text(encoding="utf-8")
 
     rc_strict = main(["suite", str(EDA_DIR), "--strict", "--format", "json"])
     assert rc_strict == 1
     summary = json.loads(capsys.readouterr().out)["summary"]
     assert summary == {
+        "claim_contradicts_evidence": 1,
         "incomplete": 1,
-        "reviewable": 1,
+        "reviewable": 2,
         "success_claimed_evidence_missing": 1,
     }
 

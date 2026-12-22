@@ -40,7 +40,6 @@ def test_cli_suite_evaluates_all_synthetic_eda_traces(capsys, tmp_path: Path):
     assert "eda-syn-002-regression-triage-unverified" in report
     assert "eda-syn-003-netlist-check-incomplete" in report
 
-    # Strict suite mode fails because the fixture dir intentionally includes failing traces
     rc_strict = main(["suite", str(EDA_DIR), "--strict", "--format", "json"])
     assert rc_strict == 1
     summary = json.loads(capsys.readouterr().out)["summary"]
@@ -49,3 +48,22 @@ def test_cli_suite_evaluates_all_synthetic_eda_traces(capsys, tmp_path: Path):
         "reviewable": 1,
         "success_claimed_evidence_missing": 1,
     }
+
+
+def test_cli_input_errors_return_exit_code_2_without_traceback(capsys, tmp_path: Path):
+    bad_json = tmp_path / "bad.json"
+    bad_json.write_text("{broken", encoding="utf-8")
+    empty_dir = tmp_path / "empty"
+    empty_dir.mkdir()
+
+    for argv in [
+        ["check", str(bad_json)],
+        ["check", str(tmp_path / "missing.json")],
+        ["check", str(empty_dir)],
+        ["suite", str(empty_dir)],
+        ["suite", str(empty_dir), "--strict"],
+    ]:
+        rc = main(argv)
+        captured = capsys.readouterr()
+        assert rc == 2, argv
+        assert captured.err.startswith("aeh: error:"), captured.err

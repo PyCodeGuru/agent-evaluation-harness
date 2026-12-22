@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from aeh.loader import discover_traces, load_trace
+from aeh.loader import TraceLoadError, discover_traces, load_trace
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -32,10 +32,43 @@ def test_load_missing_file_raises():
         load_trace(ROOT / "examples" / "does_not_exist.json")
 
 
+def test_load_directory_raises_trace_load_error(tmp_path: Path):
+    with pytest.raises(TraceLoadError, match="got directory"):
+        load_trace(tmp_path)
+
+
+def test_load_unsupported_extension_raises(tmp_path: Path):
+    bad = tmp_path / "image.png"
+    bad.write_bytes(b"\x89PNG\r\n\x1a\n")
+    with pytest.raises(TraceLoadError, match="Unsupported file extension"):
+        load_trace(bad)
+
+
+def test_load_non_utf8_text_raises(tmp_path: Path):
+    bad = tmp_path / "binary.txt"
+    bad.write_bytes(b"\xff\xfe\x00\x01")
+    with pytest.raises(TraceLoadError, match="not valid UTF-8"):
+        load_trace(bad)
+
+
+def test_load_malformed_json_raises(tmp_path: Path):
+    bad = tmp_path / "broken.json"
+    bad.write_text("{not valid", encoding="utf-8")
+    with pytest.raises(TraceLoadError, match="Malformed JSON"):
+        load_trace(bad)
+
+
 def test_load_non_object_json_raises(tmp_path: Path):
     bad = tmp_path / "list.json"
     bad.write_text(json.dumps(["not", "an", "object"]), encoding="utf-8")
-    with pytest.raises(ValueError, match="JSON trace must be an object"):
+    with pytest.raises(TraceLoadError, match="JSON trace must be an object"):
+        load_trace(bad)
+
+
+def test_load_malformed_verification_entry_raises(tmp_path: Path):
+    bad = tmp_path / "bad_verif.json"
+    bad.write_text(json.dumps({"goal": "x", "verification": ["not-an-object"]}), encoding="utf-8")
+    with pytest.raises(TraceLoadError, match=r"verification\[0\] must be an object"):
         load_trace(bad)
 
 

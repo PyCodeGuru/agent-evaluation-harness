@@ -11,6 +11,7 @@ VERDICT_BADGE = {
     "reviewable": "PASS (reviewable)",
     "incomplete": "WARN (incomplete)",
     "success_claimed_evidence_missing": "FAIL (success claimed, evidence missing)",
+    "claim_contradicts_evidence": "FAIL (claim contradicts failing verification)",
 }
 
 
@@ -49,7 +50,8 @@ def render_suite_markdown(results: list[EvaluationResult], target: str = "") -> 
         f"- Average score: **{avg:.2f} / 5**",
         f"- Reviewable: **{counts['reviewable']}** | "
         f"Incomplete: **{counts['incomplete']}** | "
-        f"Success claimed without evidence: **{counts['success_claimed_evidence_missing']}**",
+        f"Evidence missing: **{counts['success_claimed_evidence_missing']}** | "
+        f"Contradicted: **{counts['claim_contradicts_evidence']}**",
         "",
         "| Trace | Score | Verdict | Missing Checks |",
         "| --- | --- | --- | --- |",

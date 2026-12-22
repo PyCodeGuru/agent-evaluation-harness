@@ -1,4 +1,10 @@
-"""Command-line interface for Agent Evaluation Harness (`aeh`)."""
+"""Command-line interface for Agent Evaluation Harness (`aeh`).
+
+Exit codes:
+  0 — Evaluation completed (and in ``--strict`` mode, all traces are ``reviewable``).
+  1 — ``--strict`` mode failed because one or more traces are not ``reviewable``.
+  2 — Input, usage, or file-loading error (missing file, malformed JSON, empty suite).
+"""
 
 from __future__ import annotations
 
@@ -8,7 +14,7 @@ from pathlib import Path
 
 from . import __version__
 from .evaluator import evaluate_trace
-from .loader import discover_traces, load_trace
+from .loader import SUPPORTED_EXTENSIONS, TraceLoadError, discover_traces, load_trace
 from .report import render_json, render_single_markdown, render_suite_markdown
 
 
@@ -32,6 +38,9 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 def cmd_suite(args: argparse.Namespace) -> int:
     paths = discover_traces(args.path)
+    if not paths:
+        exts = ", ".join(sorted(SUPPORTED_EXTENSIONS))
+        raise TraceLoadError(f"No supported trace files ({exts}) found in: {args.path}")
     results = [evaluate_trace(load_trace(p)) for p in paths]
     text = (
         render_json(results)
@@ -79,7 +88,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    return args.func(args)
+    try:
+        return args.func(args)
+    except (FileNotFoundError, TraceLoadError) as exc:
+        print(f"aeh: error: {exc}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

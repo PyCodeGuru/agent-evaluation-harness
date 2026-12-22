@@ -1,0 +1,23 @@
+{
+  "trace_id": "eda-syn-003-netlist-check-incomplete",
+  "goal": "Check synthetic netlist lint rules for floating nodes on synth_amp.sp.",
+  "claims_success": false,
+  "evidence": [
+    "artifacts/eda_synthetic/netlist_lint_report.json"
+  ],
+  "verification": [
+    {
+      "command": "python -m synth_lint check synth_amp.sp",
+      "exit_code": 2,
+      "output": "Found 2 floating node warnings: n_bias_tmp, n_unused_1"
+    }
+  ],
+  "uncertainties": [],
+  "next_step": "",
+  "owner": "",
+  "metadata": {
+    "domain": "eda_synthetic",
+    "synthetic": true,
+    "scenario": "netlist_lint_incomplete_handoff"
+  }
+}

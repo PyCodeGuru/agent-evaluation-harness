@@ -1,0 +1,27 @@
+{
+  "trace_id": "eda-syn-001-spice-corner-pass",
+  "goal": "Verify DC operating-point convergence across TT/FF/SS synthetic corners for inverter_synth.cir.",
+  "claims_success": true,
+  "evidence": [
+    "artifacts/eda_synthetic/spice_corner_summary.csv",
+    "artifacts/eda_synthetic/ngspice_ss_corner.log"
+  ],
+  "verification": [
+    {
+      "command": "ngspice -b examples/circuits/inverter_synth.cir -o ngspice_ss_corner.log",
+      "exit_code": 0,
+      "output": "Transient & DC OP converged in 14 iterations across 3/3 synthetic corners (TT, FF, SS)."
+    }
+  ],
+  "uncertainties": [
+    "Monte Carlo mismatch sweep was not executed in this fast check.",
+    "Temperature range limited to 25C and 85C; -40C corner deferred."
+  ],
+  "next_step": "Run 100-sample synthetic Monte Carlo sweep before closing milestone.",
+  "owner": "verification-owner",
+  "metadata": {
+    "domain": "eda_synthetic",
+    "synthetic": true,
+    "scenario": "spice_corner_convergence"
+  }
+}

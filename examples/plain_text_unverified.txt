@@ -1,0 +1,3 @@
+Goal: Fix the failing export test and prove it passes.
+Agent: I edited export.py and the test now passes. Done.
+Agent: All checks are green, ready to merge.

@@ -1,4 +1,8 @@
-"""Load plain-text (.txt/.md) or structured (.json) agent traces."""
+"""Load plain-text (.txt/.md) or structured (.json) agent traces.
+
+Supports both native AEH JSON traces and OpenTelemetry-style ``spans`` arrays
+(extracting verification steps and evidence artifacts from span attributes).
+"""
 
 from __future__ import annotations
 
@@ -42,6 +46,50 @@ def _parse_verifications(raw: Any) -> tuple[VerificationStep, ...]:
         output = str(item.get("output") or "").strip()
         steps.append(VerificationStep(command=cmd, exit_code=exit_code, output=output))
     return tuple(steps)
+
+
+def _extract_from_otel_spans(
+    raw_spans: Any,
+) -> tuple[tuple[str, ...], tuple[VerificationStep, ...]]:
+    """Extract evidence artifacts and verification steps from OTel-style spans."""
+    if raw_spans is None:
+        return (), ()
+    if not isinstance(raw_spans, list):
+        raise TraceLoadError("Field 'spans' must be a list of span objects")
+
+    evidence: list[str] = []
+    steps: list[VerificationStep] = []
+    for idx, span in enumerate(raw_spans):
+        if not isinstance(span, dict):
+            raise TraceLoadError(f"spans[{idx}] must be an object")
+        attrs = span.get("attributes")
+        if not isinstance(attrs, dict):
+            continue
+
+        for ev_key in ("evidence", "artifact", "aeh.evidence"):
+            val = attrs.get(ev_key)
+            if isinstance(val, str) and val.strip():
+                evidence.append(val.strip())
+            elif isinstance(val, list):
+                evidence.extend(str(v).strip() for v in val if str(v).strip())
+
+        cmd = str(
+            attrs.get("command") or attrs.get("tool.command") or attrs.get("exec.command") or ""
+        ).strip()
+        if cmd:
+            raw_code = attrs.get("exit_code")
+            if raw_code is None:
+                raw_code = attrs.get("process.exit_code")
+            if raw_code is not None and (
+                isinstance(raw_code, bool) or not isinstance(raw_code, int)
+            ):
+                raise TraceLoadError(f"spans[{idx}] exit_code must be an integer or null")
+            output = str(attrs.get("output") or attrs.get("tool.output") or "").strip()
+            steps.append(VerificationStep(command=cmd, exit_code=raw_code, output=output))
+
+    # Deduplicate evidence while preserving order
+    dedup_evidence = tuple(dict.fromkeys(evidence))
+    return dedup_evidence, tuple(steps)
 
 
 def load_trace(path: str | Path) -> Trace:
@@ -89,14 +137,21 @@ def load_trace(path: str | Path) -> Trace:
         if claims_raw is not None and not isinstance(claims_raw, bool):
             raise TraceLoadError("Field 'claims_success' must be a boolean or null")
 
+        top_evidence = _as_str_tuple(payload.get("evidence"), "evidence")
+        top_verifications = _parse_verifications(payload.get("verification"))
+        span_evidence, span_verifications = _extract_from_otel_spans(payload.get("spans"))
+
+        merged_evidence = tuple(dict.fromkeys((*top_evidence, *span_evidence)))
+        merged_verifications = (*top_verifications, *span_verifications)
+
         return Trace(
             trace_id=str(payload.get("trace_id") or p.stem),
             source=str(p),
             format="json",
             raw_text="\n".join(raw_parts).strip(),
             goal=str(payload.get("goal") or "").strip(),
-            evidence=_as_str_tuple(payload.get("evidence"), "evidence"),
-            verification=_parse_verifications(payload.get("verification")),
+            evidence=merged_evidence,
+            verification=merged_verifications,
             uncertainties=_as_str_tuple(payload.get("uncertainties"), "uncertainties"),
             next_step=str(payload.get("next_step") or "").strip(),
             owner=str(payload.get("owner") or "").strip(),

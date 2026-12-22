@@ -1,0 +1,36 @@
+{
+  "trace_id": "eda-syn-005-mc-sweep-otel-pass",
+  "goal": "Run 100-sample synthetic Monte Carlo mismatch sweep on synth_diff_pair.cir and verify 3-sigma offset spec.",
+  "claims_success": true,
+  "uncertainties": [
+    "Synthetic normal distribution assumed for threshold-voltage mismatch; non-Gaussian tails not modeled."
+  ],
+  "next_step": "Archive summary CSV and proceed to temperature corner review.",
+  "owner": "analog-verif-owner",
+  "spans": [
+    {
+      "name": "agent.prepare_deck",
+      "attributes": {
+        "artifact": "artifacts/eda_synthetic/mc_sweep_100.cir"
+      }
+    },
+    {
+      "name": "tool.run_simulation",
+      "attributes": {
+        "tool.command": "ngspice -b artifacts/eda_synthetic/mc_sweep_100.cir -o mc_sweep_100.log",
+        "process.exit_code": 0,
+        "tool.output": "100/100 synthetic Monte Carlo runs converged; 3-sigma offset = 4.2mV (< 5.0mV spec).",
+        "evidence": [
+          "artifacts/eda_synthetic/mc_sweep_100.log",
+          "artifacts/eda_synthetic/mc_offset_hist.csv"
+        ]
+      }
+    }
+  ],
+  "metadata": {
+    "domain": "eda_synthetic",
+    "synthetic": true,
+    "otel_compatible": true,
+    "scenario": "monte_carlo_sweep_otel_spans"
+  }
+}

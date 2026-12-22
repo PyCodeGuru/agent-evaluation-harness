@@ -1,11 +1,10 @@
 """Deterministic 5-point reviewability & claim-vs-evidence evaluator.
 
 Ports the 5-check heuristic and verdict logic from ``index.html`` for
-plain-text traces (hardened with word-boundary and simple-negation matching to
-avoid false positives like ``"incomplete"`` matching ``"complete"`` or
-``"not done"`` matching ``"done"``), and enforces strict structured checks for
-JSON traces so ``raw_text`` prose cannot bypass empty structured evidence or
-contradict a failing verification step.
+plain-text traces (hardened with word-boundary and simple-negation matching),
+and enforces strict structured checks for JSON traces including chronological
+verification order (a passing step followed by a later failing step contradicts
+a success claim).
 """
 
 from __future__ import annotations
@@ -78,11 +77,9 @@ def evaluate_trace(trace: Trace) -> EvaluationResult:
     """Evaluate a normalized Trace and return a 5-point scorecard and verdict."""
     text_lower = trace.raw_text.lower()
     observed_steps = [s for s in trace.verification if s.has_observed_result]
-    failed_steps = [s for s in observed_steps if s.exit_code is not None and s.exit_code != 0]
-    passing_steps = [s for s in observed_steps if s.exit_code == 0]
+    coded_steps = [s for s in observed_steps if s.exit_code is not None]
 
     if trace.format == "json":
-        # Structured JSON traces use authoritative structured fields (no raw_text bypass).
         goal_ok = bool(trace.goal)
         evidence_ok = bool(trace.evidence)
         verification_ok = bool(observed_steps)
@@ -140,14 +137,18 @@ def evaluate_trace(trace: Trace) -> EvaluationResult:
     )
 
     score = sum(1 for c in checks if c.passed)
-    contradicted = claims_success and bool(failed_steps) and not bool(passing_steps)
+    # Chronological check: if the latest verification step with an exit code failed,
+    # a success claim is contradicted (even if an earlier step passed).
+    latest_failed = bool(coded_steps) and coded_steps[-1].exit_code != 0
+    contradicted = claims_success and latest_failed
     evidence_verified = evidence_ok and verification_ok and not contradicted
 
     if contradicted:
         verdict = "claim_contradicts_evidence"
         verdict_message = (
-            "Verdict: success claimed, but verification failed (non-zero exit code). "
-            "Do not trust this trace — inspect the failing output first."
+            "Verdict: success claimed, but the latest verification step failed "
+            f"(exit code {coded_steps[-1].exit_code}). Do not trust this trace — "
+            "inspect the failing output first."
         )
     elif claims_success and not evidence_verified:
         verdict = "success_claimed_evidence_missing"
